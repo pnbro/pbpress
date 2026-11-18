@@ -45,6 +45,32 @@ abstract class PBDatabase_connection{
 
 	abstract protected function escape_string($str);
 
+	//숫자 타입(%d,%f) 값 검증 — 숫자 형식이 아니면(빈값 포함) null 로 돌려준다
+	//드라이버 공통 규칙: 숫자 칸에 '1 abc' 같은 값이 들어와도 1로 느슨하게 변환되거나 SQL에 그대로 섞이지 않게 한다
+	protected function normalize_bind_number($value_, $type_){
+		if($value_ === null) return null;
+		if(is_bool($value_)) return $value_ ? "1" : "0";
+		if(!is_scalar($value_)) return null;
+		$value_ = trim((string)$value_);
+
+		if($type_ === PBDB::TYPE_NUMBER){
+			return preg_match('/^[-+]?[0-9]+$/', $value_) ? $value_ : null;
+		}
+		return is_numeric($value_) ? $value_ : null;
+	}
+
+	//치환 방식 바인딩(mysql·mysqli)의 값 표기 변환
+	//숫자 문맥은 따옴표가 없어 escape가 무력하므로 검증된 숫자만 넣고, 그 외는 NULL
+	protected function format_bind_value($value_, $type_){
+		if($type_ === PBDB::TYPE_NUMBER || $type_ === PBDB::TYPE_FLOAT){
+			$value_ = $this->normalize_bind_number($value_, $type_);
+			return ($value_ === null) ? "NULL" : $value_;
+		}
+
+		if($value_ === null) return "NULL";
+		return "'{$value_}'";
+	}
+
 	abstract protected function connect($options_ = array());
 	abstract protected function query($query_, $values_ = array(), $types_ = array());
 	abstract protected function inserted_id();
@@ -245,6 +271,12 @@ class PBDB{
 	}
 
 	function update($table_name_, $update_data_, $key_data_, $update_data_types_ = array(), $update_key_types_ = array()){
+		if(empty($key_data_)){
+			//조건 키 없이 실행하면 WHERE 1 이 되어 테이블 전체가 변경되므로 차단
+			error_log("[PBDB] update() 조건 키가 비어 있어 실행하지 않았습니다: {$table_name_}");
+			return false;
+		}
+
 		$update_query_ = "UPDATE {$table_name_} SET ";
 
 		$column_value_str_ = "";
@@ -312,6 +344,12 @@ class PBDB{
 	}
 
 	function delete($table_name_, $key_data_, $delete_key_types_ = array()){
+		if(empty($key_data_)){
+			//조건 키 없이 실행하면 WHERE 1 이 되어 테이블 전체가 삭제되므로 차단
+			error_log("[PBDB] delete() 조건 키가 비어 있어 실행하지 않았습니다: {$table_name_}");
+			return false;
+		}
+
 		$delete_query_ = "DELETE FROM {$table_name_} ";
 
 		$values_ = array();

@@ -315,7 +315,11 @@ class PBDB_select_statement_conditions extends ArrayObject{
 			break;
 
 			default : 
-				$query_[] = pb_hook_apply_filters('pb_database_select_statement_build_condition', $query_, $data_)." \n\r";
+				//확장 조건타입은 훅이 조건 문자열을 반환한다(빈 문자열이면 조건 추가 안 함)
+				$custom_query_ = pb_hook_apply_filters('pb_database_select_statement_build_condition', "", $data_);
+				if(is_string($custom_query_) && strlen($custom_query_)){
+					$query_[] = $custom_query_." \n\r";
+				}
 
 			break;
 		}
@@ -639,8 +643,8 @@ class PBDB_select_statement{
 			if(pb_database_is_statement($join_obj_)){
 				$join_table_statement_ = $join_obj_;
 				$join_table_alias_ = isset($join_data_['alias']) ? $join_data_['alias'] : $join_table_statement_->from_table_alias();
-				$join_table_alias_ = strlen($join_table_alias_) ? $join_table_alias_ : $join_table_name_;
 				$join_table_name_ = $join_table_statement_->from_table();
+				$join_table_alias_ = strlen($join_table_alias_) ? $join_table_alias_ : $join_table_name_;
 				$query_ .= " {$join_data_['type']} {$join_table_name_} {$join_table_alias_} \n\r";
 			}else{
 				$join_table_ = $join_obj_;
@@ -735,7 +739,8 @@ class PBDB_select_statement{
 		}
 
 		if(isset($limit_)){
-			$query_ .= " LIMIT {$limit_[0]}, {$limit_[1]}";
+			//LIMIT 는 바인딩 대상이 아니므로 정수로 강제
+			$query_ .= " LIMIT ".max(0, (int)$limit_[0]).", ".max(0, (int)$limit_[1]);
 		}
 
 		return array(

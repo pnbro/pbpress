@@ -83,8 +83,11 @@ class PBDatabase_connection_pdo extends PBDatabase_connection{
 		$statement_ = $this->_connection->prepare($query_);
 
 		foreach($values_ as $index_ => $value_){
-			$column_type_ = isset($types_[$index_]) ? $types_[$index_] : PBDB::TYPE_STRING;
-			$column_type_ = $this->data_types[$column_type_];
+			$bind_type_ = isset($types_[$index_]) ? $types_[$index_] : PBDB::TYPE_STRING;
+			if($bind_type_ === PBDB::TYPE_NUMBER || $bind_type_ === PBDB::TYPE_FLOAT){
+				$value_ = $this->normalize_bind_number($value_, $bind_type_);
+			}
+			$column_type_ = isset($this->data_types[$bind_type_]) ? $this->data_types[$bind_type_] : PDO::PARAM_STR;
 
 			if($value_ !== null){
 				$statement_->bindValue(":pdo_param{$index_}", $value_, $column_type_);	

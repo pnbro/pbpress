@@ -68,20 +68,19 @@ class PBDatabase_connection_mysql extends PBDatabase_connection{
 		$this->set_last_query($query_);
 		$this->set_last_query_parameters(array('values' => $values_, 'types' => $types_));
 
+		//치환한 값 뒤에서부터 다음 자리표시자를 찾는다
+		//(처음부터 다시 찾으면 이미 넣은 값 안의 자리표시자 문자열까지 치환되어 따옴표 구조가 깨짐)
 		$param_index_ = 0;
-		while(($last_pos_ = strpos($query_, PBDB_PARAM_MAP_STR)) !== false){
+		$search_offset_ = 0;
+		$param_map_length_ = strlen(PBDB_PARAM_MAP_STR);
+		while(($last_pos_ = strpos($query_, PBDB_PARAM_MAP_STR, $search_offset_)) !== false){
+			$column_value_ = (is_array($values_) && array_key_exists($param_index_, $values_)) ? $values_[$param_index_] : null;
+			$column_type_ = isset($types_[$param_index_]) ? $types_[$param_index_] : PBDB::TYPE_STRING;
 
-			$column_value_ = $values_[$param_index_];
-			$column_type_ = $types_[$param_index_];
+			$column_value_ = $this->format_bind_value($column_value_, $column_type_);
 
-			if($column_value_ === null || (!strlen($column_value_) && $column_type_ === PBDB::TYPE_NUMBER)){
-				$column_value_ = "NULL";
-				$column_type_ = PBDB::TYPE_NUMBER;
-			}else if($column_type_ === PBDB::TYPE_STRING){
-				$column_value_ = "'{$column_value_}'";
-			}
-
-			$query_ = substr_replace($query_, $column_value_, $last_pos_, strlen(PBDB_PARAM_MAP_STR));
+			$query_ = substr_replace($query_, $column_value_, $last_pos_, $param_map_length_);
+			$search_offset_ = $last_pos_ + strlen($column_value_);
 			++$param_index_;
 		}
 

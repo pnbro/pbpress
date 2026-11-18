@@ -316,7 +316,7 @@ function pb_user_check_findpass_validation_key($user_id_, $validation_key_){
 	$exprie_day_count_ = $pbdb->get_var("SELECT 
 		users.findpass_vkey_exp_date - NOW() CHK
 		FROM users
-		WHERE id = {$user_id_}");
+		WHERE id = ".PBDB_P, array($user_['id']), array(PBDB::TYPE_NUMBER));
 
 	if($exprie_day_count_ < 0){
 		return new PBError(PB_USER_FINDPASS_VKEY_EXPIRED, __('만료된 인증키'), __('비밀번호인증키가 만료되었습니다.'));

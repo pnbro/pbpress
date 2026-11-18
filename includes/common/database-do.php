@@ -458,7 +458,7 @@ class PBDB_DO extends ArrayObject{
 		
 		$inserted_id_ = $this->_pbdb->insert($this->_table_name, $insert_values_, $insert_types_);
 
-		pb_hook_do_action('pbdb_do_{$this->_table_name}_inserted', $inserted_id_);
+		pb_hook_do_action("pbdb_do_{$this->_table_name}_inserted", $inserted_id_);
 
 		return $inserted_id_;
 	}
