@@ -196,6 +196,8 @@ function _pb_filebase_default_rewrite_handler($relative_path_, $rewrite_data_, $
 		'Content-Type' => $mime_type_,
 		'Content-Disposition' => $disposition_.'; filename="'.$file_name_.'"',
 		'X-Content-Type-Options' => 'nosniff',
+		//업로드 파일이 문서로 열려도 스크립트·외부 리소스가 동작하지 않게 격리(이미지·영상 표시는 영향 없음)
+		'Content-Security-Policy' => "default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'; sandbox",
 		'Accept-Ranges' => 'bytes',
 		'ETag' => $etag_,
 		'Last-Modified' => $last_modified_,

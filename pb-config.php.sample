@@ -31,6 +31,8 @@ define("PB_CRYPT_PASSWORD", "~W.7bNa[~$+aeP>u");
 
 // define("PB_UPLOAD_MAX_IMAGE_WIDTH", 2000);
 // define("PB_UPLOAD_MAX_IMAGE_HEIGHT", 2000);
+// define("PB_UPLOAD_MAX_FILE_SIZE", 200 * 1024 * 1024); // 파일 1개 최대 크기(기본 200MB)
+// define("PB_UPLOAD_MAX_IMAGE_PIXELS", 40000000); // 썸네일 처리할 최대 해상도(가로x세로, 기본 4천만 화소). 넘으면 썸네일 없이 저장
 
 define("PB_WYSIWYG_EDITOR", "summernote"); // trumbowyg or summernote
 

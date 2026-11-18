@@ -20,6 +20,8 @@ if(!function_exists('pb_upload_denied_extensions')){
 			'inc', 'cgi', 'pl', 'py', 'rb', 'sh', 'bash', 'zsh', 'ksh', 'csh', 'fish', 'jsp', 'jspx', 'asp', 'aspx', 'asa', 'asax', 'cer', 'shtml',
 			'js', 'mjs', 'cjs', 'vbs', 'vbe', 'wsf', 'ps1', 'jar', 'war', 'exe', 'com', 'bat', 'cmd', 'msi', 'msp', 'scr', 'dll', 'so', 'dylib',
 			'htaccess', 'htpasswd',
+			//브라우저가 문서로 열어 스크립트를 실행할 수 있는 형식(웹서버가 직접 내려주는 환경의 저장형 XSS 방지)
+			'html', 'htm', 'xhtml', 'xht', 'shtm', 'svg', 'svgz', 'xml', 'xsl', 'xslt', 'hta', 'htc', 'mht', 'mhtml', 'swf',
 		));
 	}
 }
@@ -165,6 +167,22 @@ if(!function_exists('pb_upload_max_chunk_size')){
 	}
 }
 
+if(!function_exists('pb_upload_max_file_size')){
+	//파일 1개 최대 크기(바이트) — 기본 200MB. pb-config.php 의 PB_UPLOAD_MAX_FILE_SIZE 또는 pb_upload_max_file_size 필터로 변경
+	function pb_upload_max_file_size(){
+		$max_size_ = defined('PB_UPLOAD_MAX_FILE_SIZE') ? (int)PB_UPLOAD_MAX_FILE_SIZE : (200 * 1024 * 1024);
+		return max(1, (int)pb_hook_apply_filters('pb_upload_max_file_size', $max_size_));
+	}
+}
+
+if(!function_exists('pb_upload_max_image_pixels')){
+	//썸네일·리사이즈를 처리할 최대 이미지 픽셀 수(가로x세로) — 넘으면 이미지 처리 없이 일반 파일로 저장(디코딩 메모리 고갈 방지)
+	function pb_upload_max_image_pixels(){
+		$max_pixels_ = defined('PB_UPLOAD_MAX_IMAGE_PIXELS') ? (int)PB_UPLOAD_MAX_IMAGE_PIXELS : 40000000;
+		return max(1, (int)pb_hook_apply_filters('pb_upload_max_image_pixels', $max_pixels_));
+	}
+}
+
 if(!function_exists('pb_upload_unlink_inside')){
 	function pb_upload_unlink_inside($upload_root_, $target_path_){
 		if((file_exists($target_path_) || is_link($target_path_)) && pb_upload_path_is_inside($upload_root_, $target_path_)){
@@ -223,6 +241,41 @@ if(!function_exists('pb_upload_cleanup_chunks')){
 
 		pb_upload_unlink_inside($upload_root_, $upload_directory_.DIRECTORY_SEPARATOR.$r_name_.'.upload');
 		if(isset($assembly_path_)) pb_upload_unlink_inside($upload_root_, $assembly_path_);
+	}
+}
+
+if(!function_exists('pb_upload_cleanup_stale_chunks')){
+	//중단된 청크 업로드(조각·상태파일) 정리 — 마지막 변경 후 기본 24시간 지난 것만, 1회 최대 $limit_ 건
+	function pb_upload_cleanup_stale_chunks($limit_ = 50){
+		$upload_root_ = pb_upload_root_path(false);
+		if($upload_root_ === false) return 0;
+		$stale_seconds_ = max(3600, (int)pb_hook_apply_filters('pb_upload_stale_chunk_seconds', 86400));
+		$manifests_ = glob($upload_root_.DIRECTORY_SEPARATOR.'[0-9]*'.DIRECTORY_SEPARATOR.'pbup_*.upload');
+		if(!is_array($manifests_)) return 0;
+
+		$cleaned_ = 0;
+		$now_ = time();
+		foreach($manifests_ as $manifest_path_){
+			if($cleaned_ >= $limit_) break;
+			if(is_link($manifest_path_) || !is_file($manifest_path_)) continue;
+			$r_name_ = substr(basename($manifest_path_), 0, -strlen('.upload'));
+			if(!pb_upload_is_server_name($r_name_)) continue;
+
+			$upload_directory_ = dirname($manifest_path_);
+			$last_modified_ = @filemtime($manifest_path_);
+			$part_paths_ = glob($upload_directory_.DIRECTORY_SEPARATOR.$r_name_.'.part*');
+			if(is_array($part_paths_)){
+				foreach($part_paths_ as $part_path_){
+					$part_mtime_ = @filemtime($part_path_);
+					if($part_mtime_ !== false && $part_mtime_ > $last_modified_) $last_modified_ = $part_mtime_;
+				}
+			}
+			if($last_modified_ === false || ($now_ - $last_modified_) < $stale_seconds_) continue;
+
+			pb_upload_cleanup_chunks($upload_root_, $upload_directory_, $r_name_, 0);
+			++$cleaned_;
+		}
+		return $cleaned_;
 	}
 }
 
@@ -356,6 +409,9 @@ class PBPressFileUPloadDefaultHandler extends PBPressFileUPloadHandler{
 			}
 
 			$actual_file_size_ = filesize($original_file_path_);
+			if($actual_file_size_ !== false && $actual_file_size_ > pb_upload_max_file_size()){
+				return new PBError(-413, __("업로드실패"), __("파일 사이즈가 너무 큽니다."));
+			}
 			if($actual_file_size_ === false || !pb_upload_store_exclusive($original_file_path_, $final_file_path_, $upload_root_, $actual_file_size_)){
 				return new PBError(-500, __("업로드실패"), __("파일을 안전하게 저장할 수 없습니다."));
 			}
@@ -426,6 +482,17 @@ class PBPressFileUPloadDefaultHandler extends PBPressFileUPloadHandler{
 		if($chunk_error_ !== UPLOAD_ERR_OK || !isset($chunk_['tmp_name']) || !is_uploaded_file($chunk_['tmp_name'])){
 			pb_upload_cleanup_server_upload($r_name_);
 			return new PBError(-400, __("업로드실패"), __("업로드 청크가 올바르지 않습니다."));
+		}
+
+		//파일 1개 최대 크기 — 청크 개수·크기로 본 최소 전체 크기가 상한을 넘으면 처음부터 거부(조립 시 실제 크기도 재확인)
+		if((($chunk_length_ - 1) * $chunk_size_) + 1 > pb_upload_max_file_size()){
+			pb_upload_cleanup_server_upload($r_name_);
+			return new PBError(-413, __("업로드실패"), __("파일 사이즈가 너무 큽니다."));
+		}
+
+		//새 업로드가 시작될 때 가끔(약 1/20) 중단된 업로드 조각을 정리
+		if(!strlen($r_name_) && mt_rand(1, 20) === 1){
+			pb_upload_cleanup_stale_chunks();
 		}
 
 		$actual_chunk_size_ = filesize($chunk_['tmp_name']);
@@ -580,6 +647,10 @@ class PBPressFileUPloadDefaultHandler extends PBPressFileUPloadHandler{
 			pb_upload_cleanup_chunks($upload_root_, $upload_directory_, $r_name_, $chunk_length_, $assembly_path_);
 			return new PBError(-500, __("업로드실패"), __("파일을 조립할 수 없습니다."));
 		}
+		if($assembled_size_ > pb_upload_max_file_size()){
+			pb_upload_cleanup_chunks($upload_root_, $upload_directory_, $r_name_, $chunk_length_, $assembly_path_);
+			return new PBError(-413, __("업로드실패"), __("파일 사이즈가 너무 큽니다."));
+		}
 
 		$published_ = @link($assembly_path_, $final_file_path_);
 		if(!$published_ && !file_exists($final_file_path_) && !is_link($final_file_path_)){
@@ -625,6 +696,10 @@ class PBPressFileUPloadDefaultHandler extends PBPressFileUPloadHandler{
 
 		$image_size_info_ = @getimagesize($r_file_path_);
 		$is_image_ = is_array($image_size_info_);
+		//해상도가 지나치게 큰(또는 크기 정보가 비정상인) 이미지는 디코딩 시 메모리를 고갈시키므로 썸네일·리사이즈 없이 일반 파일로 저장
+		if($is_image_ && ((int)$image_size_info_[0] < 1 || (int)$image_size_info_[1] < 1 || ((float)$image_size_info_[0] * (float)$image_size_info_[1]) > pb_upload_max_image_pixels())){
+			$is_image_ = false;
+		}
 
 		if($is_image_){
 			$relative_directory_ = str_replace('\\', '/', dirname($r_name_));
