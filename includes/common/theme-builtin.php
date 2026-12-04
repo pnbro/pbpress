@@ -64,12 +64,28 @@ function _pb_theme_ajax_do_update(){
 	}
 
 	$before_theme_ = pb_current_theme();
-	$target_theme_ = $theme_data_['theme'];
+	$target_theme_ = isset($theme_data_['theme']) ? $theme_data_['theme'] : null;
 
-	pb_option_update("theme", $target_theme_);
+	//설치된 테마(themes 아래 폴더, 이름 규칙 충족)만 허용
+	if(!pb_theme_exists($target_theme_)){
+		echo json_encode(array(
+			'success' => false,
+			'error_title' => __('에러발생'),
+			'error_message' => __('설치된 테마가 아닙니다.'),
+		));
+		pb_end();
+	}
 
 	if($before_theme_ !== $target_theme_){
-		pb_switch_theme($target_theme_);	
+		$switch_result_ = pb_switch_theme($target_theme_);
+		if(pb_is_error($switch_result_)){
+			echo json_encode(array(
+				'success' => false,
+				'error_title' => $switch_result_->error_title(),
+				'error_message' => $switch_result_->error_message(),
+			));
+			pb_end();
+		}
 	}
 
 	echo json_encode(array(

@@ -45,6 +45,62 @@ function pb_append_url($base_url_, $path_){
 	
 	return $base_url_;
 }
+//IP 가 목록(정확한 IP 또는 IPv4/IPv6 CIDR)에 포함되는지
+function pb_ip_in_list($ip_, $list_){
+	if(!is_string($ip_) || filter_var($ip_, FILTER_VALIDATE_IP) === false) return false;
+	$ip_bin_ = inet_pton($ip_);
+
+	foreach((array)$list_ as $entry_){
+		$entry_ = trim((string)$entry_);
+		if(!strlen($entry_)) continue;
+
+		if(strpos($entry_, '/') === false){
+			if(filter_var($entry_, FILTER_VALIDATE_IP) !== false && inet_pton($entry_) === $ip_bin_) return true;
+			continue;
+		}
+
+		$parts_ = explode('/', $entry_, 2);
+		if(filter_var($parts_[0], FILTER_VALIDATE_IP) === false || !ctype_digit($parts_[1])) continue;
+		$net_bin_ = inet_pton($parts_[0]);
+		if(strlen($net_bin_) !== strlen($ip_bin_)) continue;
+
+		$bits_ = (int)$parts_[1];
+		if($bits_ > strlen($ip_bin_) * 8) continue;
+		$full_bytes_ = (int)floor($bits_ / 8);
+		$remain_bits_ = $bits_ % 8;
+
+		if($full_bytes_ > 0 && substr($ip_bin_, 0, $full_bytes_) !== substr($net_bin_, 0, $full_bytes_)) continue;
+		if($remain_bits_ > 0){
+			$mask_ = (0xFF << (8 - $remain_bits_)) & 0xFF;
+			if((ord($ip_bin_[$full_bytes_]) & $mask_) !== (ord($net_bin_[$full_bytes_]) & $mask_)) continue;
+		}
+		return true;
+	}
+
+	return false;
+}
+
+//접속자 IP — 기본은 REMOTE_ADDR. pb-config.php 의 PB_TRUSTED_PROXIES(배열 또는 쉼표 구분, IP·CIDR)에 REMOTE_ADDR 가 있을 때만
+//X-Forwarded-For 를 오른쪽부터 읽어 신뢰 프록시가 아닌 첫 IP 를 사용(헤더 위조 방지)
+function pb_client_ip(){
+	$remote_addr_ = isset($_SERVER['REMOTE_ADDR']) ? (string)$_SERVER['REMOTE_ADDR'] : "";
+	$ip_ = strlen($remote_addr_) ? $remote_addr_ : "unknown";
+
+	if(defined('PB_TRUSTED_PROXIES') && strlen($remote_addr_) && isset($_SERVER['HTTP_X_FORWARDED_FOR'])){
+		$trusted_ = is_array(PB_TRUSTED_PROXIES) ? PB_TRUSTED_PROXIES : explode(',', (string)PB_TRUSTED_PROXIES);
+		if(pb_ip_in_list($remote_addr_, $trusted_)){
+			$forwarded_ = array_reverse(array_map('trim', explode(',', (string)$_SERVER['HTTP_X_FORWARDED_FOR'])));
+			foreach($forwarded_ as $forwarded_ip_){
+				if(filter_var($forwarded_ip_, FILTER_VALIDATE_IP) === false) break;
+				$ip_ = $forwarded_ip_;
+				if(!pb_ip_in_list($forwarded_ip_, $trusted_)) break;
+			}
+		}
+	}
+
+	return function_exists('pb_hook_apply_filters') ? pb_hook_apply_filters('pb_client_ip', $ip_) : $ip_;
+}
+
 function pb_make_url($base_url_, $params_ = array()){
 	$concat_char_ = "?";
 

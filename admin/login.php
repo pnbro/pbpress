@@ -2,7 +2,8 @@
 
 include(dirname( __FILE__ ) . "/includes.php");
 
-$redirect_url_ = _GET('redirect_url', pb_admin_url());
+//로그인 후 이동 주소는 같은 사이트만 허용(오픈 리다이렉트·javascript: 주소 방지)
+$redirect_url_ = pb_same_site_redirect_url(_GET('redirect_url'), pb_admin_url());
 
 $admin_login_title_ = pb_hook_apply_filters('adminpage_login_title', __("PBPress 로그인"));
 
@@ -34,7 +35,7 @@ $admin_login_title_ = pb_hook_apply_filters('adminpage_login_title', __("PBPress
 			</div>
 			<div class="panel-body">
 				<form id="pb-login-form" method="POST">
-					<input type="hidden" name="redirect_url" value="<?=$redirect_url_?>">
+					<input type="hidden" name="redirect_url" value="<?=htmlspecialchars($redirect_url_, ENT_QUOTES)?>">
 					<input type="hidden" name="_request_chip", value="<?=pb_request_token("pbpress_admin_login")?>">
 
 					<div class="form-group">

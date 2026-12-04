@@ -305,20 +305,20 @@ function pb_user_check_findpass_validation_key($user_id_, $validation_key_){
 		return new PBError(PB_USER_FINDPASS_VKEY_NOTFOUND, __('가입이력없음'), __('해당 이메일로 가입이력이 존재하지 않습니다.'));
 	}
 
-	$stored_validation_key_ = $user_['findpass_vkey'];
+	$stored_validation_key_ = isset($user_['findpass_vkey']) ? $user_['findpass_vkey'] : null;
 
-	if($validation_key_ !== $stored_validation_key_){
+	//빈 키(발급 안 됨·사용 후 삭제됨) 또는 빈 입력은 무조건 거부, 비교는 hash_equals(시간차 공격 방지)
+	if(!is_string($stored_validation_key_) || !strlen($stored_validation_key_)
+		|| !is_string($validation_key_) || !strlen($validation_key_)
+		|| !hash_equals($stored_validation_key_, $validation_key_)){
 		return new PBError(PB_USER_FINDPASS_VKEY_NOTVALID, __('잘못된 인증키'), __('비밀번호인증키가 잘못되었습니다.'));
 	}
 
-	global $pbdb;
+	//만료일 필수 — 없거나 읽을 수 없거나 지났으면 거부(키 발급 때와 같은 pb_current_time 기준으로 PHP 에서 비교)
+	$expire_date_ = isset($user_['findpass_vkey_exp_date']) ? $user_['findpass_vkey_exp_date'] : null;
+	$expire_time_ = (is_string($expire_date_) && strlen($expire_date_)) ? strtotime($expire_date_) : false;
 
-	$exprie_day_count_ = $pbdb->get_var("SELECT 
-		users.findpass_vkey_exp_date - NOW() CHK
-		FROM users
-		WHERE id = ".PBDB_P, array($user_['id']), array(PBDB::TYPE_NUMBER));
-
-	if($exprie_day_count_ < 0){
+	if($expire_time_ === false || $expire_time_ < strtotime(pb_current_time())){
 		return new PBError(PB_USER_FINDPASS_VKEY_EXPIRED, __('만료된 인증키'), __('비밀번호인증키가 만료되었습니다.'));
 	}
 

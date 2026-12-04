@@ -26,6 +26,26 @@ if(!function_exists('pb_upload_denied_extensions')){
 	}
 }
 
+if(!function_exists('pb_upload_allowed_extensions')){
+	//허용 확장자 목록(허용목록 방식) — 기본 null(사용 안 함, 위 차단목록만 적용: 기존 동작).
+	//pb-config.php 의 PB_UPLOAD_ALLOWED_EXTENSIONS(배열 또는 "jpg,png,pdf") 또는 pb_upload_allowed_extensions 필터로 지정하면 그 확장자만 업로드 가능(차단목록도 계속 적용)
+	function pb_upload_allowed_extensions(){
+		$allowed_ = null;
+		if(defined('PB_UPLOAD_ALLOWED_EXTENSIONS')){
+			$allowed_ = is_array(PB_UPLOAD_ALLOWED_EXTENSIONS) ? PB_UPLOAD_ALLOWED_EXTENSIONS : explode(',', (string)PB_UPLOAD_ALLOWED_EXTENSIONS);
+		}
+		$allowed_ = pb_hook_apply_filters('pb_upload_allowed_extensions', $allowed_);
+		if(!is_array($allowed_)) return null;
+
+		$results_ = array();
+		foreach($allowed_ as $extension_){
+			$extension_ = strtolower(trim((string)$extension_, " .\t\n\r\0\x0B"));
+			if(strlen($extension_)) $results_[] = $extension_;
+		}
+		return $results_;
+	}
+}
+
 if(!function_exists('pb_upload_decoded_name_variants')){
 	function pb_upload_decoded_name_variants($name_){
 		$name_ = (string)$name_;
@@ -110,7 +130,12 @@ if(!function_exists('pb_upload_validate_file_name')){
 
 		$sanitized_name_ = pb_upload_sanitize_name($name_);
 		if(!strlen($sanitized_name_) || pb_upload_is_denied_name($sanitized_name_)) return false;
-		if(pb_upload_safe_extension($sanitized_name_) === false) return false;
+		$safe_extension_ = pb_upload_safe_extension($sanitized_name_);
+		if($safe_extension_ === false) return false;
+
+		//허용목록이 지정돼 있으면 그 확장자만 통과(확장자 없는 파일도 거부)
+		$allowed_extensions_ = pb_upload_allowed_extensions();
+		if(is_array($allowed_extensions_) && (!strlen($safe_extension_) || !in_array($safe_extension_, $allowed_extensions_, true))) return false;
 
 		return $sanitized_name_;
 	}

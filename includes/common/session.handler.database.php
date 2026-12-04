@@ -55,23 +55,8 @@ class PBSessionHandlerDatabase implements SessionHandlerInterface{
 
 		global $pb_config, $sessions_do;
 
-		$ipaddress_ = null;
-
-		if(isset($_SERVER['HTTP_CLIENT_IP'])){
-			$ipaddress_ = $_SERVER['HTTP_CLIENT_IP'];
-		}else if(isset($_SERVER['HTTP_X_FORWARDED_FOR'])){
-			$ipaddress_ = $_SERVER['HTTP_X_FORWARDED_FOR'];
-		}else if(isset($_SERVER['HTTP_X_FORWARDED'])){
-			$ipaddress_ = $_SERVER['HTTP_X_FORWARDED'];
-		}else if(isset($_SERVER['HTTP_FORWARDED_FOR'])){
-			$ipaddress_ = $_SERVER['HTTP_FORWARDED_FOR'];
-		}else if(isset($_SERVER['HTTP_FORWARDED'])){
-			$ipaddress_ = $_SERVER['HTTP_FORWARDED'];
-		}else if(isset($_SERVER['REMOTE_ADDR'])){
-			$ipaddress_ = $_SERVER['REMOTE_ADDR'];
-		}else{
-			$ipaddress_ = "unknown";
-		}  
+		//접속 IP: 기본은 REMOTE_ADDR, 신뢰 프록시(PB_TRUSTED_PROXIES)를 거친 요청일 때만 X-Forwarded-For 사용(헤더 위조 방지)
+		$ipaddress_ = pb_client_ip();
 
 		$result_ = false;
 

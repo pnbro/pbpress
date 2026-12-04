@@ -2,7 +2,8 @@
 
 include(dirname( __FILE__ ) . "/includes.php");
 
-if(!pb_user_has_authority_task(pb_current_user_id(), "access_adminpage")){
+//사이트설정 변경은 사이트관리(manage_site) 권한자만(관리자화면 접근 권한만으로는 불가)
+if(!pb_user_has_authority_task(pb_current_user_id(), "manage_site")){
 	echo json_encode(array(
 		'success' => false,
 		'error_title' => __('권한없음'),
@@ -27,7 +28,7 @@ if(!isset($settings_data_) || !is_array($settings_data_)){
 	pb_admin_end();	
 }
 
-if(!pb_verify_request_token("pbpress_manage_site", $settings_data_['_request_chip'])){
+if(!pb_verify_request_token("pbpress_manage_site", isset($settings_data_['_request_chip']) ? $settings_data_['_request_chip'] : null)){
 	echo json_encode(array(
 		'success' => false,
 		'error_title' => __('에러발생'),

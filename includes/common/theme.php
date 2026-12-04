@@ -38,7 +38,16 @@ function pb_theme_list(){
 	return $pb_theme_list;
 }
 
+//설치된 테마인지 확인(폴더 이름 규칙 + themes 아래 실제 폴더)
+function pb_theme_exists($theme_){
+	return pb_is_valid_extension_slug($theme_) && is_dir(PB_DOCUMENT_PATH."themes/".$theme_);
+}
+
 function pb_switch_theme($theme_){
+	if(!pb_theme_exists($theme_)){
+		return new PBError(400, __("잘못된 요청"), __("설치된 테마가 아닙니다."));
+	}
+
 	pb_hook_do_action('pb_switch_theme_before', $theme_);
 
 	// 테마 변경
@@ -66,7 +75,8 @@ function pb_current_theme(){
 	if(strlen($_pb_current_theme ?? "")) return $_pb_current_theme;
 
 	$theme_ = pb_option_value(PB_OPTION_THEME_NAME);
-	$_pb_current_theme = $theme_;
+	//저장값이 폴더 이름 규칙에 맞지 않으면(경로 조작 등) 테마 없음으로 처리
+	$_pb_current_theme = pb_is_valid_extension_slug($theme_) ? $theme_ : "";
 	return $_pb_current_theme;
 }
 

@@ -45,6 +45,8 @@ pb_hook_add_filter('pb_adminpage_list', "_pb_plugin_hook_register_adminpage_list
 function _pb_plugin_hook_for_execute_activated(){
 	$activated_plugins_ = pb_activated_plugins();
 	foreach($activated_plugins_ as $slug_){
+		//저장값이 폴더 이름 규칙에 맞지 않으면(경로 조작 등) 건너뜀
+		if(!pb_is_valid_extension_slug($slug_)) continue;
 		$func_path_ = PB_PLUGINS_PATH."{$slug_}/functions.php";
 		if(!file_exists($func_path_)) continue;
 		include_once $func_path_;
@@ -69,7 +71,7 @@ function _pb_plugin_ajax_active(){
 	$slugs_ = _POST('slugs');
 	$request_chip_ = _POST('request_chip');
 
-	if(!isset($slugs_)){
+	if(!isset($slugs_) || !is_array($slugs_)){
 		echo json_encode(array(
 			'success' => false,
 			'error_title' => __('에러발생'),
@@ -86,7 +88,9 @@ function _pb_plugin_ajax_active(){
 		));
 		pb_end();	
 	}
+	//설치된 플러그인(plugins 아래 폴더, 이름 규칙 충족)만 활성화
 	foreach($slugs_ as $slug_){
+		if(!pb_plugin_exists($slug_)) continue;
 		pb_active_plugin($slug_);	
 	}
 

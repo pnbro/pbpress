@@ -11,6 +11,14 @@ function pb_log_deprecated_error($severity_, $message_, $filename_, $lineno_){
 	error_log("PHP Deprecated:  ".$message_." in ".$filename_." on line ".$lineno_);
 	return true;
 }
+//JSON 오류 응답용 문구 — 개발모드(PB_DEV)에서만 [파일, 줄] 상세를 응답하고, 운영에서는 일반 문구만 응답(상세는 error_log 로 기록)
+function pb_error_response_message($severity_, $message_, $filename_, $lineno_){
+	error_log("PBPress error(".$severity_."): ".$message_." in ".$filename_." on line ".$lineno_);
+	if(defined('PB_DEV') && PB_DEV){
+		return "[".$filename_.", line : ".$lineno_."]".$message_;
+	}
+	return function_exists('__') ? __("요청을 처리하는 중 오류가 발생했습니다.") : "요청을 처리하는 중 오류가 발생했습니다.";
+}
 function _pb_devmode_error_handler($severity_, $message_, $filename_, $lineno_){
 	if(!(error_reporting() & $severity_)) return false;
 	return pb_log_deprecated_error($severity_, $message_, $filename_, $lineno_);

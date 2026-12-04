@@ -11,6 +11,13 @@ define('PB_CHARSET', 'UTF-8');
 
 // define("PB_SERVER_TYPE", "apache"); // apache(default, .htaccess) or nginx. nginx: write rewrite rules in the server config (see nginx.conf.sample)
 
+// security (7.11+) — all optional; when not defined, the previous behavior is kept
+// define("PB_SITE_URL", "https://www.example.com/"); // fixed site URL for absolute links/mail links instead of the request Host header (include sub path if any)
+// define("PB_ALLOWED_HOSTS", array("www.example.com", "example.com")); // other Host headers get 400 Bad Request (array or comma separated)
+// define("PB_TRUSTED_PROXIES", array("10.0.0.0/8")); // trust X-Forwarded-For only when REMOTE_ADDR is one of these proxies (IP or CIDR)
+// define("PB_REQUEST_TOKEN_TTL", 86400); // request(CSRF) token lifetime in seconds (default 24h)
+// define("PB_UPLOAD_ALLOWED_EXTENSIONS", "jpg,jpeg,png,gif,webp,pdf,zip"); // allowlist for uploads (default: not set = denylist only)
+
 define('PB_DB_CONNECTION_TYPE', 'pdo'); //mysql, mysqli, pdo
 define('PB_DB_HOST', '');
 define('PB_DB_PORT', '');

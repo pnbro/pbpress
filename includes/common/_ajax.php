@@ -28,7 +28,8 @@ function _pb_exceptions_ajax_error_handler($severity_, $message_, $filename_, $l
 	pb_hook_do_action('pb_ajax_error_occurred', $severity_, $message_, $filename_, $lineno_);
 	echo json_encode(array(
 		'success' => false,
-		'error_message' => "[".$filename_.", line : ".$lineno_."]".$message_, "AJAX ERROR",
+		'error_title' => __("에러발생"),
+		'error_message' => pb_error_response_message($severity_, $message_, $filename_, $lineno_),
 	));
 	pb_end();
 }
@@ -88,7 +89,15 @@ if($rewrite_slug_ !== "ajax" || count($rewrite_path_) < 2){
 	pb_end();
 }
 
-pb_hook_do_action('pb_ajax_' . $rewrite_path_[1]);
+$ajax_action_ = $rewrite_path_[1];
+
+//요청토큰(CSRF)이 필요한 액션 — 코어 관리자 쓰기 작업. 테마·플러그인은 pb_ajax_request_token_actions 필터로 추가 가능
+//토큰은 로그인 화면의 PBVAR.request_token 이 jQuery AJAX 에 X-PB-Request-Token 헤더로 자동 첨부됨(POST _pb_request_token 도 허용)
+if(pb_ajax_requires_request_token($ajax_action_)){
+	pb_check_ajax_referer($ajax_action_);
+}
+
+pb_hook_do_action('pb_ajax_' . $ajax_action_);
 pb_end();
 	
 ?>

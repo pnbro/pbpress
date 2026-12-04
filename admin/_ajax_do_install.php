@@ -9,6 +9,17 @@ global $pb_config;
 
 header("Content-Type:application/json; charset=".$pb_config->charset);
 
+//이미 설치된 사이트(admin/install.php 와 같은 기준: options 표 존재)면 즉시 종료 — 관리자 계정 추가·설정 덮어쓰기 방지
+global $pbdb;
+if($pbdb->exists_table("options")){
+	echo json_encode(array(
+		'success' => false,
+		'error_title' => '에러발생',
+		'error_message' => 'PBPress already installed.',
+	));
+	pb_admin_end();
+}
+
 $request_data_ = _POST('request_data');
 
 if(!isset($request_data_) || !is_array($request_data_)){

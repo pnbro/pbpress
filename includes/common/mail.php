@@ -119,11 +119,11 @@ function _pb_mail_hook_render_manage_site($menu_data_){
 					<div class="row">
 						<div class="col-xs-7">
 							<label for="pb-manage-site-form-mail_smtp_host"><?=__('SMTP 호스트')?></label>
-							<input type="text" name="mail_smtp_host" placeholder="호스트 입력" id="pb-manage-site-form-mail_smtp_host" class="form-control" value="<?=pb_option_value("mail_smtp_host")?>">
+							<input type="text" name="mail_smtp_host" placeholder="호스트 입력" id="pb-manage-site-form-mail_smtp_host" class="form-control" value="<?=htmlspecialchars(pb_option_value("mail_smtp_host") ?? "", ENT_QUOTES)?>">
 						</div>
 						<div class="col-xs-5">
 							<label for="pb-manage-site-form-mail_smtp_port"><?=__('SMTP 포트')?></label>
-							<input type="text" name="mail_smtp_port" placeholder="포트번호 입력" id="pb-manage-site-form-mail_smtp_port" class="form-control" value="<?=pb_option_value("mail_smtp_port")?>">
+							<input type="text" name="mail_smtp_port" placeholder="포트번호 입력" id="pb-manage-site-form-mail_smtp_port" class="form-control" value="<?=htmlspecialchars(pb_option_value("mail_smtp_port") ?? "", ENT_QUOTES)?>">
 						</div>
 					</div>
 					
@@ -162,7 +162,7 @@ function _pb_mail_hook_render_manage_site($menu_data_){
 						<div class="col-xs-12 col-sm-6">
 							<div class="form-group">
 								<label for="pb-manage-site-form-mail_smtp_user_id"><?=__('SMTP 사용자ID')?></label>
-								<input type="text" name="mail_smtp_user_id" placeholder="사용자ID 입력" id="pb-manage-site-form-mail_smtp_user_id" class="form-control" value="<?=pb_option_value("mail_smtp_user_id")?>">
+								<input type="text" name="mail_smtp_user_id" placeholder="사용자ID 입력" id="pb-manage-site-form-mail_smtp_user_id" class="form-control" value="<?=htmlspecialchars(pb_option_value("mail_smtp_user_id") ?? "", ENT_QUOTES)?>">
 								<div class="help-block with-errors"></div>
 								<div class="clearfix"></div>
 							</div>
@@ -170,7 +170,12 @@ function _pb_mail_hook_render_manage_site($menu_data_){
 						<div class="col-xs-12 col-sm-6">
 							<div class="form-group">
 								<label for="pb-manage-site-form-mail_smtp_user_pass"><?=__('SMTP 사용자 비밀번호')?></label>
-								<input type="text" name="mail_smtp_user_pass" placeholder="사용자ID 입력" id="pb-manage-site-form-mail_smtp_user_pass" class="form-control" value="<?=pb_clob_option_value("mail_smtp_user_pass")?>" data-crypt-field="Y">
+								<?php //저장된 비밀번호는 화면에 내려보내지 않음 — 빈칸으로 저장하면 기존 값 유지, 삭제는 아래 체크 ?>
+								<?php $mail_smtp_pass_saved_ = strlen((string)pb_clob_option_value("mail_smtp_user_pass")) > 0; ?>
+								<input type="password" name="mail_smtp_user_pass" autocomplete="new-password" placeholder="<?=htmlspecialchars($mail_smtp_pass_saved_ ? __('저장됨 — 바꿀 때만 입력') : __('비밀번호 입력'), ENT_QUOTES)?>" id="pb-manage-site-form-mail_smtp_user_pass" class="form-control" value="" data-crypt-field="Y">
+								<?php if($mail_smtp_pass_saved_){ ?>
+								<div class="checkbox"><label><input type="checkbox" name="mail_smtp_user_pass_clear" value="Y"> <?=__('저장된 비밀번호 삭제')?></label></div>
+								<?php } ?>
 								<div class="help-block with-errors"></div>
 								<div class="clearfix"></div>
 							</div>
@@ -240,7 +245,13 @@ function _pb_mail_hook_update_site_settings($settings_data_){
 	pb_option_update("mail_smtp_auth", isset($settings_data_['mail_smtp_auth']) ? $settings_data_['mail_smtp_auth'] : "N");
 
 	pb_option_update("mail_smtp_user_id", isset($settings_data_['mail_smtp_user_id']) ? $settings_data_['mail_smtp_user_id'] : null);
-	pb_clob_option_update("mail_smtp_user_pass", isset($settings_data_['mail_smtp_user_pass']) ? $settings_data_['mail_smtp_user_pass'] : null, true);
+	//SMTP 비밀번호: 입력했을 때만 변경, 빈칸(또는 복호화 실패)이면 기존 값 유지, '삭제' 체크 시에만 비움
+	$mail_smtp_user_pass_ = isset($settings_data_['mail_smtp_user_pass']) ? $settings_data_['mail_smtp_user_pass'] : null;
+	if(isset($settings_data_['mail_smtp_user_pass_clear']) && $settings_data_['mail_smtp_user_pass_clear'] === "Y"){
+		pb_clob_option_update("mail_smtp_user_pass", null, true);
+	}else if(is_string($mail_smtp_user_pass_) && strlen($mail_smtp_user_pass_)){
+		pb_clob_option_update("mail_smtp_user_pass", $mail_smtp_user_pass_, true);
+	}
 	pb_option_update("mail_smtp_secure", $settings_data_['mail_smtp_secure']);
 
 	pb_clob_option_update("mail_template", $settings_data_['mail_template']);

@@ -30,7 +30,13 @@ function pb_is_plugin_actived($slug_){
 	return in_array($slug_, $activated_plugins_);
 }
 
+//설치된 플러그인인지 확인(폴더 이름 규칙 + plugins 아래 실제 폴더)
+function pb_plugin_exists($slug_){
+	return pb_is_valid_extension_slug($slug_) && is_dir(PB_PLUGINS_PATH.$slug_);
+}
+
 function pb_active_plugin($slug_){
+	if(!pb_plugin_exists($slug_)) return false;
 	if(pb_is_plugin_actived($slug_)) return false;
 	pb_hook_do_action('pb_active_plugin', $slug_);
 

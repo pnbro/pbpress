@@ -141,9 +141,35 @@ function _pb_post_ajax_edit(){
 		pb_end();
 	}
 
-	$post_type_ = $post_data_['type'];
+	if(!is_array($post_data_)){
+		echo json_encode(array(
+			'success' => false,
+			'error_title' => __("잘못된 요청"),
+			'error_message' => __("필수 요청값이 누락되었습니다."),
+		));
+		pb_end();
+	}
 
-	if(!pb_user_has_authority_task(pb_current_user_id(), "manage_{$post_type_}")){
+	//권한은 요청값 type 이 아니라 실제 대상 글의 type 으로 판정(수정 시 type 변경 불가), 새 글은 등록된 글 종류만 허용
+	$post_types_ = pb_post_types();
+	$post_data_['id'] = isset($post_data_['id']) && is_scalar($post_data_['id']) ? (string)$post_data_['id'] : "";
+
+	if(strlen($post_data_['id'])){
+		$before_post_data_ = pb_post($post_data_['id']);
+		if(!isset($before_post_data_)){
+			echo json_encode(array(
+				'success' => false,
+				'error_title' => __("잘못된 요청"),
+				'error_message' => __("글정보가 존재하지 않습니다."),
+			));
+			pb_end();
+		}
+		$post_data_['type'] = $before_post_data_['type'];
+	}
+
+	$post_type_ = isset($post_data_['type']) && is_string($post_data_['type']) ? $post_data_['type'] : "";
+
+	if(!strlen($post_type_) || !isset($post_types_[$post_type_]) || !pb_user_has_authority_task(pb_current_user_id(), "manage_{$post_type_}")){
 		echo json_encode(array(
 			"success" => false,
 			"error_title" => __("권한없음"),
@@ -186,8 +212,7 @@ function _pb_post_ajax_edit(){
 		pb_user_meta_update(pb_current_user_id(), "post_actived_editor_id_".$post_id_, $post_data_['actived_editor_id']);	
 	}
 
-	$post_types_ = pb_post_types();
-	$post_type_data_ = $post_types_[$post_data_['type']];
+	$post_type_data_ = $post_types_[$post_type_];
 
 	if($post_type_data_['use_category']){
 		$category_id_ = isset($post_data_['category_id']) ? $post_data_['category_id'] : null;	
@@ -267,6 +292,16 @@ function _pb_post_ajax_update_slug(){
 	}
 
 	$post_data_ = pb_post($post_id_);
+
+	if(!isset($post_data_)){
+		echo json_encode(array(
+			'success' => false,
+			'error_title' => __("잘못된 요청"),
+			'error_message' => __("글정보가 존재하지 않습니다."),
+		));
+		pb_end();
+	}
+
 	$post_type_ = $post_data_['type'];
 
 	if(!pb_user_has_authority_task(pb_current_user_id(), "manage_{$post_type_}")){
@@ -293,10 +328,9 @@ pb_add_ajax('update-post-slug', "_pb_post_ajax_update_slug");
 function _pb_post_ajax_update_status(){
 	$post_id_ = _POST('post_id');
 	$status_ = _POST('status');
-	$post_data_ = pb_post($post_id_);
-	$post_type_ = $post_data_['type'];
+	$post_data_ = strlen($post_id_ ?? "") ? pb_post($post_id_) : null;
 
-	if(!strlen($post_id_) || !isset($post_data_)){
+	if(!strlen($post_id_ ?? "") || !isset($post_data_)){
 		echo json_encode(array(
 			'success' => false,
 			'error_title' => __("잘못된 요청"),
@@ -304,6 +338,8 @@ function _pb_post_ajax_update_status(){
 		));
 		pb_end();
 	}
+
+	$post_type_ = $post_data_['type'];
 
 	if(!pb_user_has_authority_task(pb_current_user_id(), "manage_{$post_type_}")){
 		echo json_encode(array(

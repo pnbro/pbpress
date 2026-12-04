@@ -22,7 +22,20 @@ function _pb_page_builder_parse_children_exp($exp_){
 	return $results_;
 }
 
+//페이지빌더 요소목록·편집폼·미리보기 AJAX 권한 — 비로그인 차단. 빌더는 글 편집기로도 쓰이므로 페이지관리(manage_page) 또는 관리자화면 접근(access_adminpage) 권한자 허용, pb_page_builder_ajax_permission 필터로 조정
+function pb_page_builder_ajax_permitted(){
+	$user_id_ = pb_current_user_id();
+	$permitted_ = strlen($user_id_ ?? "") && (pb_user_has_authority_task($user_id_, "manage_page") || pb_user_has_authority_task($user_id_, "access_adminpage"));
+	return (bool)pb_hook_apply_filters('pb_page_builder_ajax_permission', $permitted_, $user_id_);
+}
+function _pb_page_builder_ajax_check_permission(){
+	if(pb_page_builder_ajax_permitted()) return;
+	pb_ajax_error(__("권한없음"), __("접근권한이 없습니다."));
+	pb_end();
+}
+
 function _pb_page_builder_ajax_load_elements(){
+	_pb_page_builder_ajax_check_permission();
 	$options_ = _POST('options');
 	$parent_id_ = isset($options_['parent']) ? $options_['parent'] : null;
 	$keyword_ = isset($options_['keyword']) ? $options_['keyword'] : null;
@@ -82,6 +95,7 @@ function _pb_page_builder_render_edit_form_group($func_){
 }
 
 function _pb_page_builder_ajax_load_edit_element_form(){
+	_pb_page_builder_ajax_check_permission();
 	$element_id_ = _POST('element_id');
 	$defaults_ = _POST('element_data');
 	$content_ = _POST('content');
@@ -171,6 +185,7 @@ function _pb_page_builder_ajax_load_edit_element_form(){
 pb_add_ajax('page-builder-load-edit-form', '_pb_page_builder_ajax_load_edit_element_form');
 
 function _pb_page_builder_ajax_render_element_custom_preview(){
+	_pb_page_builder_ajax_check_permission();
 	$element_id_ = _POST('key');
 	$field_name_ = _POST('field_name');
 	$element_data_ = _POST('element_data');
@@ -211,6 +226,7 @@ pb_add_ajax('page-builder-render-element-custom-preview', '_pb_page_builder_ajax
 
 
 function _pb_page_builder_ajax_render_element_render_preview(){
+	_pb_page_builder_ajax_check_permission();
 	$element_id_ = _POST('key');
 	$element_data_ = _POST('element_data');
 	$content_ = _POST('content');
