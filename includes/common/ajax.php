@@ -65,6 +65,7 @@ function pb_ajax_requires_request_token($action_){
 }
 
 //AJAX 처리 함수 안에서 공통 요청토큰을 확인(틀리면 JSON 오류로 종료). 목록에 없는 테마·플러그인 액션에서 직접 호출해도 됨
+//$action_ 인자는 쓰이지 않음(관리자 공통 토큰 1개로 검사) — 예전 호출부 호환용으로만 받음
 function pb_check_ajax_referer($action_ = null, $die_ = true){
 	if(pb_verify_ajax_request_token()) return true;
 	if(!$die_) return false;

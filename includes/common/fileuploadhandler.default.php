@@ -26,6 +26,15 @@ if(!function_exists('pb_upload_denied_extensions')){
 	}
 }
 
+if(!function_exists('pb_upload_denied_document_extensions')){
+	//브라우저가 문서로 여는 형식 — 실행형과 달리 파일명 중간 토막이 아니라 '마지막 확장자'로만 판정(예: 전자세금계산서_XML_가이드.pdf 허용, a.svg 거부)
+	function pb_upload_denied_document_extensions(){
+		return pb_hook_apply_filters('pb_upload_denied_document_extensions', array(
+			'html', 'htm', 'xhtml', 'xht', 'shtm', 'svg', 'svgz', 'xml', 'xsl', 'xslt', 'hta', 'htc', 'mht', 'mhtml', 'swf',
+		));
+	}
+}
+
 if(!function_exists('pb_upload_allowed_extensions')){
 	//허용 확장자 목록(허용목록 방식) — 기본 null(사용 안 함, 위 차단목록만 적용: 기존 동작).
 	//pb-config.php 의 PB_UPLOAD_ALLOWED_EXTENSIONS(배열 또는 "jpg,png,pdf") 또는 pb_upload_allowed_extensions 필터로 지정하면 그 확장자만 업로드 가능(차단목록도 계속 적용)
@@ -99,13 +108,24 @@ if(!function_exists('pb_upload_is_denied_name')){
 		$denied_extensions_ = (array)pb_upload_denied_extensions();
 		$denied_extensions_ = array_map('strtolower', $denied_extensions_);
 
+		//차단목록을 둘로 나눔: 문서형(마지막 확장자만 비교) / 그 밖의 실행형(점으로 나눈 모든 토막 비교 — a.php.jpg 같은 다중 확장자 방어)
+		$document_extensions_ = array_map('strtolower', (array)pb_upload_denied_document_extensions());
+		$document_extensions_ = array_values(array_intersect($document_extensions_, $denied_extensions_));
+		$executable_extensions_ = array_values(array_diff($denied_extensions_, $document_extensions_));
+
 		foreach(pb_upload_decoded_name_variants($name_) as $check_name_){
 			$check_name_ = strtolower(trim((string)$check_name_, " .\t\n\r\0\x0B"));
 			if(!strlen($check_name_)) continue;
 
-			$check_name_ = preg_replace('/[^a-z0-9]+/', '.', $check_name_);
-			foreach(explode('.', $check_name_) as $name_part_){
-				if(strlen($name_part_) && in_array($name_part_, $denied_extensions_, true)) return true;
+			$name_parts_ = explode('.', $check_name_);
+			foreach($name_parts_ as $part_index_ => $name_part_){
+				//토막 앞쪽 영숫자 묶음으로 비교(a.asp;.jpg 의 'asp;' → asp). my_php_notes.pdf 의 'my_php_notes' 는 'my' 라 통과
+				$name_part_ = trim($name_part_, " \t\n\r\0\x0B");
+				if(!preg_match('/\A[a-z0-9]+/', $name_part_, $part_matches_)) continue;
+				$part_word_ = $part_matches_[0];
+
+				if(in_array($part_word_, $executable_extensions_, true)) return true;
+				if($part_index_ === count($name_parts_) - 1 && in_array($part_word_, $document_extensions_, true)) return true;
 			}
 		}
 
@@ -178,7 +198,15 @@ if(!function_exists('pb_upload_integer')){
 
 if(!function_exists('pb_upload_max_chunk_count')){
 	function pb_upload_max_chunk_count(){
-		$max_count_ = defined('PB_UPLOAD_MAX_CHUNK_COUNT') ? (int)PB_UPLOAD_MAX_CHUNK_COUNT : 10000;
+		//기본값: 파일 최대 크기를 기본 청크 크기로 나눈 개수의 2배(더 작은 청크를 쓰는 화면 여유), 최소 1000
+		if(defined('PB_UPLOAD_MAX_CHUNK_COUNT')){
+			$max_count_ = (int)PB_UPLOAD_MAX_CHUNK_COUNT;
+		}else{
+			global $pb_config;
+			$client_chunk_size_ = isset($pb_config) && isset($pb_config->file_chunksize) ? (int)$pb_config->file_chunksize : (1024 * 1024);
+			$client_chunk_size_ = max(1, min($client_chunk_size_, pb_upload_max_chunk_size()));
+			$max_count_ = max(1000, (int)ceil(pb_upload_max_file_size() / $client_chunk_size_) * 2);
+		}
 		return max(1, (int)pb_hook_apply_filters('pb_upload_max_chunk_count', $max_count_));
 	}
 }
