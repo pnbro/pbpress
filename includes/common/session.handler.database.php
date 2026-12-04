@@ -56,7 +56,7 @@ class PBSessionHandlerDatabase implements SessionHandlerInterface{
 		global $pb_config, $sessions_do;
 
 		//접속 IP: 기본은 REMOTE_ADDR, 신뢰 프록시(PB_TRUSTED_PROXIES)를 거친 요청일 때만 X-Forwarded-For 사용(헤더 위조 방지)
-		$ipaddress_ = pb_client_ip();
+		$ipaddress_ = pb_request_client_ip();
 
 		$result_ = false;
 

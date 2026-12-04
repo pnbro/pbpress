@@ -82,7 +82,7 @@ function pb_ip_in_list($ip_, $list_){
 
 //접속자 IP — 기본은 REMOTE_ADDR. pb-config.php 의 PB_TRUSTED_PROXIES(배열 또는 쉼표 구분, IP·CIDR)에 REMOTE_ADDR 가 있을 때만
 //X-Forwarded-For 를 오른쪽부터 읽어 신뢰 프록시가 아닌 첫 IP 를 사용(헤더 위조 방지)
-function pb_client_ip(){
+function pb_request_client_ip(){
 	$remote_addr_ = isset($_SERVER['REMOTE_ADDR']) ? (string)$_SERVER['REMOTE_ADDR'] : "";
 	$ip_ = strlen($remote_addr_) ? $remote_addr_ : "unknown";
 
@@ -98,7 +98,7 @@ function pb_client_ip(){
 		}
 	}
 
-	return function_exists('pb_hook_apply_filters') ? pb_hook_apply_filters('pb_client_ip', $ip_) : $ip_;
+	return function_exists('pb_hook_apply_filters') ? pb_hook_apply_filters('pb_request_client_ip', $ip_) : $ip_;
 }
 
 function pb_make_url($base_url_, $params_ = array()){
