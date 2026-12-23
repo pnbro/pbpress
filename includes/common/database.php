@@ -45,6 +45,11 @@ abstract class PBDatabase_connection{
 
 	abstract protected function escape_string($str);
 
+	//조건 문자열의 따옴표 안에 넣을 값 처리 — 기본은 escape_string() 과 같고, 값 바인딩을 쓰는 드라이버는 따로 구현
+	public function escape_literal($str_){
+		return $this->escape_string($str_);
+	}
+
 	//숫자 타입(%d,%f) 값 검증 — 숫자 형식이 아니면(빈값 포함) null 로 돌려준다
 	//드라이버 공통 규칙: 숫자 칸에 '1 abc' 같은 값이 들어와도 1로 느슨하게 변환되거나 SQL에 그대로 섞이지 않게 한다
 	protected function normalize_bind_number($value_, $type_){

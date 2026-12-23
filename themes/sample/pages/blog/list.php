@@ -93,7 +93,7 @@ function _sample_blog_extra_query($keyword_){
 	<form class="sample-blog-search field" method="get" action="<?=pb_blog_url()?>">
 		<label class="label" for="sample-blog-keyword"><?=__('검색', PB_THEME_DOMAIN)?></label>
 		<div class="flex gap-2 flex-wrap">
-			<input class="input" type="text" id="sample-blog-keyword" name="keyword" placeholder="<?=__('제목/작성자로 검색', PB_THEME_DOMAIN)?>" value="<?=htmlspecialchars($current_keyword_)?>">
+			<input class="input" type="text" id="sample-blog-keyword" name="keyword" placeholder="<?=__('검색', PB_THEME_DOMAIN)?>" value="<?=htmlspecialchars($current_keyword_)?>">
 			<button type="submit" class="btn btn-primary"><?=__('검색', PB_THEME_DOMAIN)?></button>
 			<?php if(strlen($current_keyword_)){ ?>
 				<a class="btn btn-ghost" href="<?=pb_blog_url()?>"><?=__('초기화', PB_THEME_DOMAIN)?></a>

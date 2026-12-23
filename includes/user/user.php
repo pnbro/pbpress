@@ -87,11 +87,27 @@ function pb_user_simply_statement($conditions_ = array()){
 	return pb_hook_apply_filters('pb_user_simply_statement', $statement_, $conditions_);
 }
 function pb_user_simply_data($user_id_){
+	if(!isset($user_id_)) return pb_hook_apply_filters('pb_user_simply_data', null, $user_id_);
+
 	$statement_ = pb_user_simply_statement(array('id' => $user_id_));
 	return pb_hook_apply_filters('pb_user_simply_data', $statement_->get_first_row(), $user_id_);
 }
 
+//글·페이지 키워드 검색에 포함할 작성자 필드 — 관리자화면 접근 권한이 있을 때만 포함(그 외에는 제목 등 공개 내용만 검색)
+function pb_user_keyword_search_fields(){
+	if(!pb_user_has_authority_task(pb_current_user_id(), "access_adminpage")) return array();
+
+	return array(
+		"users.user_login",
+		"users.user_email",
+		"users.user_name",
+	);
+}
+
 function pb_user_by($by_, $val_){
+	//찾을 값이 있을 때만 조회
+	if(!isset($val_)) return null;
+
 	$data_ = pb_user_list(array($by_ => $val_));
 	if(!isset($data_) || count($data_) <= 0) return null;
 	return $data_[0];
@@ -177,9 +193,10 @@ function pb_user_login($id_, $plain_password_){
 	return pb_user_create_session($user_data_);
 }
 function pb_user_login_by_both($both_, $plain_password_){
-	$both_ = strtolower(trim($both_));
+	if(!is_scalar($both_)) return new PBError(-1, __("로그인실패"), __("사용자정보가 없습니다."));
+	$both_ = strtolower(trim((string)$both_));
 	$user_statement_ = pb_user_simply_statement();
-	$user_statement_->add_custom_condition("(users.user_login = '".pb_database_escape_string($both_)."' OR users.user_email = '".pb_database_escape_string($both_)."')");
+	$user_statement_->add_custom_condition("(users.user_login = ".PBDB_P." OR users.user_email = ".PBDB_P.")", array($both_, $both_), array(PBDB::TYPE_STRING, PBDB::TYPE_STRING));
 	$user_data_ = $user_statement_->get_first_row();
 	if(!isset($user_data_)){
 		return new PBError(-1, __("로그인실패"), __("사용자정보가 없습니다."));
@@ -284,6 +301,18 @@ function pb_user_send_email_for_findpass($user_email_){
 	return pb_mail_template_send($user_email_, $mail_title_, array(
 		'content' => $mail_content_,
 	));
+}
+
+//비밀번호 재설정 메일을 다시 보낼 수 있는지 — 마지막 발급 후 정해진 시간(기본 5분)이 지났는지 확인. pb_user_findpass_resend_interval 필터(초)로 조정, 0이면 제한 없음
+function pb_user_findpass_can_resend($user_data_){
+	$interval_ = max(0, (int)pb_hook_apply_filters('pb_user_findpass_resend_interval', 300, $user_data_));
+	if($interval_ <= 0 || empty($user_data_['findpass_vkey']) || empty($user_data_['findpass_vkey_exp_date'])) return true;
+
+	$expire_time_ = strtotime($user_data_['findpass_vkey_exp_date']);
+	if($expire_time_ === false) return true;
+
+	//키 만료일은 발급 1일 뒤이므로 발급시각을 거꾸로 계산
+	return strtotime(pb_current_time()) >= strtotime('-1 days', $expire_time_) + $interval_;
 }
 
 function pb_user_gen_findpass_validation_key($user_id_){

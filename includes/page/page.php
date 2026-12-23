@@ -64,14 +64,10 @@ function pb_page_statement($conditions_ = array()){
 		$statement_->add_in_condition("pages.wrt_id", $conditions_['wrt_id']);
 	}
 	if(isset($conditions_['keyword']) && strlen($conditions_['keyword'])){
-		$statement_->add_like_condition(pb_hook_apply_filters('pb_page_list_keyword', array(
+		$statement_->add_like_condition(pb_hook_apply_filters('pb_page_list_keyword', array_merge(array(
 			"pages.slug",
 			"pages.page_title",
-			"users.user_login",
-			"users.user_email",
-			"users.user_name",
-
-		)), $conditions_['keyword'], true, true);
+		), pb_user_keyword_search_fields())), $conditions_['keyword'], true, true);
 	}
 
 	return pb_hook_apply_filters('pb_page_statement', $statement_, $conditions_);

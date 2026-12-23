@@ -244,7 +244,8 @@ function _sample_theme_auth_ajax_do_signup(){
  * ------------------------------------------------------------ */
 pb_add_ajax('user-request-resetpass', '_sample_theme_auth_ajax_request_resetpass');
 function _sample_theme_auth_ajax_request_resetpass(){
-	$user_email_ = strtolower(trim(_POST('user_email')));
+	$user_email_ = _POST('user_email');
+	$user_email_ = is_string($user_email_) ? strtolower(trim($user_email_)) : '';
 
 	if(!strlen($user_email_)){
 		pb_ajax_error(__('에러발생'), __('이메일을 입력하세요.', PB_THEME_DOMAIN));
@@ -252,8 +253,9 @@ function _sample_theme_auth_ajax_request_resetpass(){
 
 	$user_data_ = pb_user_by_user_email($user_email_);
 
-	if(!isset($user_data_)){
-		pb_ajax_error(__('발송실패', PB_THEME_DOMAIN), __('해당 이메일로 가입이력이 존재하지 않습니다.'));
+	// 가입 여부·재발송 제한과 관계없이 응답은 같게 한다.
+	if(!isset($user_data_) || !pb_user_findpass_can_resend($user_data_)){
+		pb_ajax_success();
 	}
 
 	$validation_key_ = pb_user_gen_findpass_validation_key($user_data_['id']);
@@ -266,9 +268,15 @@ function _sample_theme_auth_ajax_request_resetpass(){
 	$mail_title_ = sprintf(__("[%s] 비밀번호 재설정 안내", PB_THEME_DOMAIN), pb_option_value('site_name'));
 	$mail_content_ = '<a href="'.$reset_url_.'">'.__('새로운 비밀번호 설정').'</a>';
 
-	pb_mail_template_send($user_email_, $mail_title_, array(
+	$send_result_ = pb_mail_template_send($user_email_, $mail_title_, array(
 		'content' => $mail_content_,
 	));
+
+	if(pb_is_error($send_result_) || $send_result_ === false){
+		// 발송하지 못한 키는 지워 바로 다시 요청할 수 있게 한다.
+		pb_user_remove_findpass_validation_key($user_data_['id']);
+		error_log("[sample-findpass] 비밀번호 재설정 메일을 발송하지 못했습니다.");
+	}
 
 	pb_ajax_success();
 }

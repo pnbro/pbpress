@@ -110,13 +110,10 @@ function pb_post_statement($conditions_ = array()){
 	}
 
 	if(isset($conditions_['keyword']) && strlen($conditions_['keyword'])){
-		$statement_->add_like_condition(pb_hook_apply_filters('pb_post_list_keyword', array(
+		$statement_->add_like_condition(pb_hook_apply_filters('pb_post_list_keyword', array_merge(array(
 			"posts.post_title",
 			"posts.slug",
-			"users.user_login",
-			"users.user_email",
-			"users.user_name",
-		)), $conditions_['keyword']);
+		), pb_user_keyword_search_fields())), $conditions_['keyword']);
 	}
 
 	if(isset($conditions_['_prev_sibling_from_id'])){

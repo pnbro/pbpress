@@ -224,7 +224,7 @@ function pb_gcode_make_options($conditions_, $default_ = null, $echo_ = true){
 }
 function pb_query_gcode_dtl_name($code_id_, $column_){
 	global $pbdb;
-	return pb_hook_apply_filters('pb_query_gcode_dtl_name', "(SELECT gcode_dtl.code_dnm FROM gcode_dtl WHERE gcode_dtl.code_id = '".pb_database_escape_string($code_id_)."' AND gcode_dtl.code_did = {$column_})", $code_id_, $column_);
+	return pb_hook_apply_filters('pb_query_gcode_dtl_name', "(SELECT gcode_dtl.code_dnm FROM gcode_dtl WHERE gcode_dtl.code_id = '".pb_database_escape_literal($code_id_)."' AND gcode_dtl.code_did = {$column_})", $code_id_, $column_);
 }
 
 global $_pb_gcode_initial_list;

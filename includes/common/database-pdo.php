@@ -69,6 +69,12 @@ class PBDatabase_connection_pdo extends PBDatabase_connection{
 		return $str_; //no escape method
 	}
 
+	public function escape_literal($str_){
+		//PDO::quote() 결과에서 바깥 따옴표만 제외
+		$quoted_ = $this->_connection->quote((string)$str_);
+		return is_string($quoted_) ? substr($quoted_, 1, -1) : "";
+	}
+
 	public function query($query_, $values_ = array(), $types_ = array()){
 
 		$param_index_ = 0;

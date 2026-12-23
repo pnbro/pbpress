@@ -6,7 +6,9 @@ header("Content-Type:application/json; charset=UTF-8");
 
 $login_data_ = _POST('login_data');
 
-if(!isset($login_data_) || !is_array($login_data_)){
+if(!is_array($login_data_)
+	|| !isset($login_data_['_request_chip'], $login_data_['user_login'], $login_data_['user_pass'])
+	|| !is_string($login_data_['_request_chip']) || !is_string($login_data_['user_login']) || !is_string($login_data_['user_pass'])){
 	echo json_encode(array(
 		'success' => false,
 		'error_title' => __('에러발생'),

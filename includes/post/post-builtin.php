@@ -113,13 +113,14 @@ pb_hook_add_filter('pb_admin_post_table_conditions', function($conditions_){
 
 pb_hook_add_filter('pb_post_statement', function($statement_, $conditions_){
 	if(isset($conditions_['category_id'])){
+		list($category_query_, $category_values_) = pb_query_in_params($conditions_['category_id'], "posts_category_values.category_id");
 		$statement_->add_custom_condition("
 			posts.id IN (
 				SELECT posts_category_values.post_id
 				FROM   posts_category_values
-				WHERE  ".pb_query_in_fields($conditions_['category_id'], "posts_category_values.category_id")."
+				WHERE  {$category_query_}
 			)
-		");
+		", $category_values_);
 	}
 	return $statement_;
 });

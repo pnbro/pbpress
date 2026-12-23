@@ -19,8 +19,15 @@ function pb_filebase_url($file_path_ = null, $params_ = array(), $handler_ = nul
 	return pb_hook_apply_filters('pb_filebase_url', $file_upload_handler_->filebase_url($file_path_, $params_), $file_path_, $params_);
 }
 
+//비로그인 업로드 허용 여부 — 기본 false. 비회원 첨부가 필요한 사이트는 pb-config.php 의 PB_UPLOAD_ALLOW_GUEST 또는 pb_fileupload_allow_guest 필터로 허용
+function pb_fileupload_allow_guest(){
+	return pb_hook_apply_filters('pb_fileupload_allow_guest', defined('PB_UPLOAD_ALLOW_GUEST') && PB_UPLOAD_ALLOW_GUEST === true) === true;
+}
+
+//업로드 허용 여부 — 로그인(또는 비로그인 허용 설정)을 기본값으로 pb_fileupload_before 필터가 최종 결정
 function pb_fileupload_is_allowed(){
-	return pb_hook_apply_filters('pb_fileupload_before', true);
+	$allowed_ = pb_hook_apply_filters('pb_fileupload_before', pb_is_user_logged_in() || pb_fileupload_allow_guest());
+	return !pb_is_error($allowed_) && !!$allowed_;
 }
 
 function _pb_fileupload_add_to_rewrite($results_){

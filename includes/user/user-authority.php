@@ -65,11 +65,12 @@ function pb_user_authority_statement($conditions_ = array()){
 	));
 
 	if(isset($conditions_['auth_task_slug'])){
+		list($task_query_, $task_values_) = pb_query_in_params($conditions_['auth_task_slug'], "auth_task.slug");
 		$statement_->add_custom_condition("users_auth.auth_id IN (
 			SELECT auth_task.auth_id
 			FROM   auth_task
-			WHERE  ".pb_query_in_fields($conditions_['auth_task_slug'], "auth_task.slug")."
-		)");
+			WHERE  {$task_query_}
+		)", $task_values_);
 	}
 
 	return pb_hook_apply_filters('pb_user_authority_statement', $statement_, $conditions_);
@@ -91,7 +92,14 @@ function pb_user_authority($id_){
 	if(!isset($data_) || count($data_) <= 0) return null;
 	return $data_[0];
 }
+//회원 번호가 1 이상의 숫자인지
+function _pb_user_authority_valid_user_id($user_id_){
+	return is_numeric($user_id_) && intval($user_id_) > 0;
+}
+
 function pb_user_authority_by_slug($user_id_, $slug_){
+	if(!_pb_user_authority_valid_user_id($user_id_)) return null;
+
 	$data_ = pb_user_authority_list(array(
 		'user_id' => $user_id_,
 		'auth_slug' => $slug_
@@ -140,7 +148,7 @@ function pb_user_authority_delete($id_){
 }
 
 function pb_user_has_authority($user_id_, $authority_){
-	if(!is_numeric($user_id_) || intval($user_id_) <= 0){
+	if(!_pb_user_authority_valid_user_id($user_id_)){
 		return pb_hook_apply_filters("pb_user_has_authority", false, $user_id_, $authority_);
 	}
 
@@ -156,7 +164,7 @@ function pb_user_has_authority($user_id_, $authority_){
 }
 
 function pb_user_has_authority_task($user_id_, $authority_task_){
-	if(!is_numeric($user_id_) || intval($user_id_) <= 0){
+	if(!_pb_user_authority_valid_user_id($user_id_)){
 		return pb_hook_apply_filters("pb_user_has_authority_task", false, $user_id_, $authority_task_);
 	}
 
@@ -169,6 +177,8 @@ function pb_user_has_authority_task($user_id_, $authority_task_){
 }
 
 function pb_user_grant_authority($user_id_, $authority_){
+	if(!_pb_user_authority_valid_user_id($user_id_)) return null;
+
 	$auth_data_ = pb_authority_by_slug($authority_);
 	if(!isset($auth_data_)) return null;
 

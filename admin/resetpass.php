@@ -5,14 +5,16 @@ include(dirname( __FILE__ ) . "/includes.php");
 $user_email_ = _GET('user_email');
 $vkey_ = _GET('vkey');
 
-if(!strlen($user_email_) || !strlen($vkey_)){
+if(!is_string($user_email_) || !is_string($vkey_) || !strlen($user_email_) || !strlen($vkey_)){
 	pb_redirect(pb_home_url());
 	pb_admin_end();
 }
 
 $user_data_ = pb_user_by_user_email($user_email_);
 
-$check_vkey_ = pb_user_check_findpass_validation_key($user_data_['id'], $vkey_);
+$check_vkey_ = isset($user_data_)
+	? pb_user_check_findpass_validation_key($user_data_['id'], $vkey_)
+	: new PBError(PB_USER_FINDPASS_VKEY_NOTVALID, __('잘못된 인증키'), __('비밀번호인증키가 잘못되었습니다.'));
 
 if(pb_is_error($check_vkey_)){
 	pb_redirect_error(403, $check_vkey_->error_message(), $check_vkey_->error_title());
@@ -47,8 +49,8 @@ if(pb_is_error($check_vkey_)){
 			</div>
 			<div class="panel-body">
 				<form id="pb-resetpass-form" method="POST">
-					<input type="hidden" name="user_email" value="<?=$user_email_?>">
-					<input type="hidden" name="vkey" value="<?=$vkey_?>">
+					<input type="hidden" name="user_email" value="<?=htmlspecialchars($user_email_, ENT_QUOTES)?>">
+					<input type="hidden" name="vkey" value="<?=htmlspecialchars($vkey_, ENT_QUOTES)?>">
 					<input type="hidden" name="_request_chip", value="<?=pb_request_token("pbpress_admin_resetpass")?>">
 
 					<div class="form-group">

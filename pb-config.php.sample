@@ -43,6 +43,7 @@ define("PB_CRYPT_PASSWORD", "~W.7bNa[~$+aeP>u");
 
 define("PB_WYSIWYG_EDITOR", "summernote"); // trumbowyg or summernote
 
+// define("PB_UPLOAD_ALLOW_GUEST", true); // 로그인하지 않은 방문자의 파일 첨부 허용(기본 false, 7.11.2+). 비회원 첨부 화면이 있는 사이트만 켜고 PB_UPLOAD_ALLOWED_EXTENSIONS 와 함께 사용 권장
 // define("PB_FILE_UPLOAD_HANDLER", "default"); //default or class name
 // define("PB_FILE_UPLOAD_STORAGE_PATH", "../private/uploads"); // recommended: private storage outside the public web root (PB_DOCUMENT_PATH relative or absolute). if not set, PB_DOCUMENT_PATH/uploads is used
 // define("PB_FILE_UPLOAD_LEGACY_FALLBACK", true); // default true: read legacy uploads, and store to uploads when the storage path is not set. false = handler init error when not set

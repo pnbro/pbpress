@@ -73,8 +73,10 @@ pb_add_ajax('pb-admin-post-category-load', function(){
 
 pb_add_ajax('pb-admin-post-category-insert', function(){
 	$target_data_ = _POST("target_data");
+	$post_type_ = is_array($target_data_) && isset($target_data_['type']) && is_string($target_data_['type']) ? $target_data_['type'] : "";
+	$post_types_ = pb_post_types();
 	
-	if(!pb_user_has_authority_task(pb_current_user_id(), "manage_".$target_data_['type'])){
+	if(!strlen($post_type_) || !isset($post_types_[$post_type_]) || !pb_user_has_authority_task(pb_current_user_id(), "manage_{$post_type_}")){
 		pb_ajax_error(__("권한없음"), __("접근권한이 없습니다."));
 	}
 

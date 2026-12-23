@@ -22,9 +22,10 @@ function rinclude($part_){
 
 function pb_random_string($length_ = 20, $characters_ = PB_RANDOM_STRING_ALL){
 	$characters_length_ = iconv_strlen($characters_, 'UTF-8');
+	if($characters_length_ <= 0) return "";
 	$random_string_ = "";
 	for($i_ = 0; $i_ < $length_; $i_++){
-		$random_string_ .= mb_substr($characters_, rand(0, $characters_length_ - 1), 1, 'UTF-8');
+		$random_string_ .= mb_substr($characters_, random_int(0, $characters_length_ - 1), 1, 'UTF-8');
 	}
 	return $random_string_;
 }
